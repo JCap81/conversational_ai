@@ -5,9 +5,6 @@ from mcp.client.streamable_http import streamable_http_client
 
 from openai import OpenAI
 
-
-
-
 # My harness needs to know the following to function properly: 
 # 1. what's the prompt;
 # 2. what's my MCP and the available tools & prompts;
@@ -20,45 +17,48 @@ prompt = "Tell me how many parts do we have in our inventory at the moment. " \
 
 # 2. Use the function below to connect to MCP and get the list of tools available and their description. 
 # This will require the conversion tool to match the request to LLM.
-
-# 3. Call the openapi locally just to see what happens. 
-# Take the prompt and just send it to openAI api and see what happens.
-
 async def get_tools():
     url = "http://127.0.0.1:8000/mcp"
     
     async with streamable_http_client(url) as (read, write):  # noqa: SIM117
         async with ClientSession(read, write) as session:
-    
             await session.initialize()
+            result = await session.list_tools()
+            return result.tools
 
-            tools = await session.list_tools()
-
-#            print(type(tools.tools[0]))
-#            print(tools.tools[0].model_dump())
-
-            return tools
-
-async def convert_mcp_tools(mcp_tools):
+# 3. Conversion tool
+def convert_mcp_tools(mcp_tools):
     
-    expected_tools = []
+    expected_tools = [
+        {
+            "type": "function",
+            "function": {
+                "name": t.name,
+                "description": (t.description or "").strip(),
+                "parameters": t.input_schema,
+            },
+        }
+        for t in mcp_tools
+    ]
 
     return expected_tools
 
+# 4. Call the openapi locally just to see what happens. 
+# Take the prompt and just send it to openAI api and see what happens.
 async def chat_with_openAI():
     
     client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
 
-    tools = await get_tools()
-    expected_tools = await convert_mcp_tools(tools)
+    tools = await get_tools()   # getting the list of tools
+    expected_tools = convert_mcp_tools(tools) # converting the list of tools to match openAI signature
 
     completition = client.chat.completions.create(
-        model="qwen2.5-vl-7b-instruct",
-        messages=[
-            {"role":"user", "content":prompt}
+        model = "qwen2.5-vl-7b-instruct",
+        messages = [
+            {"role":"user", "content":prompt},
         ],
-        temperature=0.7,
-        tools=expected_tools
+        temperature = 0.7,
+        tools = expected_tools
     )
 
     print(completition.choices[0].message)
