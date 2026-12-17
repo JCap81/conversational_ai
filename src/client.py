@@ -51,6 +51,16 @@ def convert_mcp_tools(mcp_tools):
 # 3. technical error
 # 4. max loop hard limit (failsafe)
 
+# for turn in range(MAX_TURNS):
+#     1. Send messages (+ tools) to model
+#     2. Inspect response:
+#          - finish_reason == "tool_calls" → execute tools, append results, continue
+#          - finish_reason == "stop"       → model gave a final answer → break (success)
+#          - finish_reason == "length"     → hit context limit → break (failure)
+#          - exception / HTTP error / bad JSON → break (technical error)
+# else:
+#     → break (loop hard limit / failsafe)
+
 async def chat_with_openAI():
     
     client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
