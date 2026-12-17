@@ -53,7 +53,7 @@ async def chat_with_openAI():
     expected_tools = convert_mcp_tools(tools) # converting the list of tools to match openAI signature
 
     completition = client.chat.completions.create(
-        model = "qwen2.5-vl-7b-instruct",
+        model = "Qwen2.5-Coder-7B-Instruct-GGUF",
         messages = [
             {"role":"user", "content":prompt},
         ],
