@@ -5,6 +5,9 @@ from mcp.client.streamable_http import streamable_http_client
 
 from openai import OpenAI
 
+
+
+
 # My harness needs to know the following to function properly: 
 # 1. what's the prompt;
 # 2. what's my MCP and the available tools & prompts;
@@ -21,35 +24,47 @@ prompt = "Tell me how many parts do we have in our inventory at the moment. " \
 # 3. Call the openapi locally just to see what happens. 
 # Take the prompt and just send it to openAI api and see what happens.
 
-client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
+async def get_tools():
+    url = "http://127.0.0.1:8000/mcp"
+    
+    async with streamable_http_client(url) as (read, write):  # noqa: SIM117
+        async with ClientSession(read, write) as session:
+    
+            await session.initialize()
 
-completition = client.chat.completions.create(
-    model="qwen2.5-vl-7b-instruct",
-    messages=[
-        {"role":"user", "content":prompt}
-    ],
-    temperature=0.7
-)
+            tools = await session.list_tools()
 
-print(completition.choices[0].message)
+#            print(type(tools.tools[0]))
+#            print(tools.tools[0].model_dump())
+
+            return tools
+
+async def convert_mcp_tools(mcp_tools):
+    
+    expected_tools = []
+
+    return expected_tools
+
+async def chat_with_openAI():
+    
+    client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
+
+    tools = await get_tools()
+    expected_tools = await convert_mcp_tools(tools)
+
+    completition = client.chat.completions.create(
+        model="qwen2.5-vl-7b-instruct",
+        messages=[
+            {"role":"user", "content":prompt}
+        ],
+        temperature=0.7,
+        tools=expected_tools
+    )
+
+    print(completition.choices[0].message)
 
 # 4. Harness will take 1 and 2 and make an API call to the LLM.
 
-async def main():
-    url = "http://127.0.0.1:8000/mcp"
-
-    async with streamable_http_client(url) as (read, write):
-        async with ClientSession(read, write) as session:
-
-            await session.initialize()
-            print("Connected to Signal Handler MCP Server!")
-
-#            tools = await session.list_tools()
-#            print("\nAvailable tools:")
-
-#            for tool in tools.tools:
-#                print(f" - {tool.name}: {tool.description}")
-
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(chat_with_openAI())
