@@ -2,7 +2,6 @@ import asyncio
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-
 from openai import OpenAI
 
 # My harness needs to know the following to function properly: 
@@ -45,6 +44,13 @@ def convert_mcp_tools(mcp_tools):
 
 # 4. Call the openapi locally just to see what happens. 
 # Take the prompt and just send it to openAI api and see what happens.
+
+# My harness loops until:
+# 1. succes criteria
+# 2. fail criteria
+# 3. technical error
+# 4. max loop hard limit (failsafe)
+
 async def chat_with_openAI():
     
     client = OpenAI(base_url="http://localhost:1234/v1", api_key="lm-studio")
@@ -53,7 +59,7 @@ async def chat_with_openAI():
     expected_tools = convert_mcp_tools(tools) # converting the list of tools to match openAI signature
 
     completition = client.chat.completions.create(
-        model = "Qwen2.5-Coder-7B-Instruct-GGUF",
+        model = "prism-ml/bonsai-27b",
         messages = [
             {"role":"user", "content":prompt},
         ],
@@ -62,8 +68,6 @@ async def chat_with_openAI():
     )
 
     print(completition.choices[0].message)
-
-# 4. Harness will take 1 and 2 and make an API call to the LLM.
 
 
 if __name__ == "__main__":
